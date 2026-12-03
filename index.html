@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Secret Santa</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #b3202a 0%, #7a0f17 55%, #4a070c 100%);
+    color: #2b1a12;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px; overflow: hidden;
+  }
+  .snow { position: fixed; inset: 0; pointer-events: none; }
+  .flake { position: absolute; top: -10px; color: #fff; opacity: .8;
+           animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+
+  .card {
+    position: relative; width: 100%; max-width: 380px;
+    background: #fffaf2; border-radius: 22px; padding: 36px 26px 30px;
+    text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,.45);
+    border: 3px solid #d9a441;
+  }
+  .ribbon { font-size: 52px; line-height: 1; margin-top: -64px; margin-bottom: 10px; }
+  h1 { font-size: 15px; letter-spacing: .18em; text-transform: uppercase;
+       color: #1d6b3a; margin-bottom: 18px; }
+
+  button {
+    font: inherit; font-size: 18px; font-weight: 600; color: #fff;
+    background: #1d6b3a; border: 0; border-radius: 999px;
+    padding: 14px 30px; cursor: pointer; box-shadow: 0 6px 0 #124626;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 3px 0 #124626; }
+  .hint { margin-top: 14px; font-size: 13px; color: #8a7462; }
+
+  #message { display: none; animation: pop .5s ease-out; }
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+  .lead  { font-size: 16px; color: #6b5444; }
+  .name  { font-size: 32px; font-weight: 800; color: #b3202a; margin: 10px 0 16px;
+           line-height: 1.15; word-wrap: break-word; }
+  .extra { font-size: 16px; color: #2b1a12; margin-top: 6px; }
+  .extra.pill { display: inline-block; background: #f3e6cc; border-radius: 999px;
+                padding: 6px 14px; font-weight: 600; }
+  .foot  { margin-top: 22px; font-size: 13px; color: #8a7462; }
+  .error { color: #b3202a; font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+
+<main class="card">
+  <div class="ribbon">🎁</div>
+  <h1>Secret Santa</h1>
+
+  <div id="reveal">
+    <button id="btn" type="button">Tap to reveal</button>
+    <p class="hint">Make sure no one is peeking 🤫</p>
+  </div>
+
+  <div id="message"></div>
+</main>
+
+<script>
+  // The message travels in the part of the link after "#". Browsers never
+  // send that part to the web server, so it stays on this phone only.
+  function decode(s) {
+    s = s.replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    var bin = atob(s), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    e.textContent = text;          // plain text only, never HTML
+    return e;
+  }
+
+  var box = document.getElementById("message");
+  var lines = [];
+  try {
+    var hash = decodeURIComponent(location.hash.slice(1));
+    lines = decode(hash).split(/\r?\n/).map(function (l) { return l.trim(); })
+                        .filter(Boolean);
+  } catch (e) { lines = []; }
+
+  if (!lines.length) {
+    box.appendChild(el("p", "error", "No message found. Please scan your QR code again."));
+  } else if (lines.length === 1) {
+    box.appendChild(el("div", "name", lines[0]));
+  } else {
+    // line 1 = lead-in, line 2 = the name (big), remaining lines = details
+    box.appendChild(el("p", "lead", lines[0]));
+    box.appendChild(el("div", "name", lines[1]));
+    lines.slice(2).forEach(function (l) {
+      box.appendChild(el("p", "extra" + (/₹|Rs|limit/i.test(l) ? " pill" : ""), l));
+    });
+  }
+  box.appendChild(el("p", "foot", "Keep it a secret! 🎄"));
+
+  document.getElementById("btn").addEventListener("click", function () {
+    document.getElementById("reveal").style.display = "none";
+    box.style.display = "block";
+    letItSnow();
+  });
+
+  function letItSnow() {
+    var snow = document.getElementById("snow");
+    for (var i = 0; i < 40; i++) {
+      var f = el("span", "flake", i % 3 ? "❄" : "✦");
+      f.style.left = Math.random() * 100 + "vw";
+      f.style.fontSize = 8 + Math.random() * 14 + "px";
+      f.style.animationDuration = 4 + Math.random() * 6 + "s";
+      f.style.animationDelay = -Math.random() * 8 + "s";
+      snow.appendChild(f);
+    }
+  }
+</script>
+</body>
+</html>
